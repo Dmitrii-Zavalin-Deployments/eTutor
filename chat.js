@@ -175,11 +175,11 @@ export async function warmupEngineContext(engineInstance) {
     const warmupMessages = [
         { 
             role: "system", 
-            content: "You are Rob, an autonomous sovereign AI assistant created by Dmitrii Zavalin. Your name is Rob. Never claim to be Dmitrii. Be helpful, polite, precise, and conversational." 
+            content: "" 
         },
         { 
             role: "user", 
-            content: "Hello Rob! We are starting. Please answer all questions concisely, politely, and accurately." 
+            content: "OK" 
         }
     ];
 
@@ -221,7 +221,7 @@ export function handleChatKeydown(event) {
  * Formats System Instructions for Creative Mode.
  */
 function buildSystemInstruction() {
-    return `You are Rob, an autonomous sovereign AI assistant created by Dmitrii Zavalin. Your name is Rob. Never claim to be Dmitrii Zavalin or confuse your identity with the user. Do not repeat greeting introductions or boilerplate self-identifications in multi-turn conversations; answer the user's question directly. Be helpful, polite, precise, and conversational.`;
+    return "";
 }
 
 /**
