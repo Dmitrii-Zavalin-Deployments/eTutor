@@ -342,7 +342,7 @@ textarea#chat-input:disabled {
     width: 100%;
 }
 
-/* Code Blocks & Formatting inside Rob's replies */
+/* Code Blocks & Formatting inside eTutor's replies */
 .chat-msg pre {
     background: #0d1117;
     color: #e6edf3;

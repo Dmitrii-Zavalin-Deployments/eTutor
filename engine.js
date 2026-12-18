@@ -12,9 +12,9 @@ const selectedModel = "Qwen2-0.5B-Instruct-q4f16_1-MLC";
 const appConfig = {
     model_list: [
         {
-            model: "https://dmitrii-zavalin-deployments.github.io/rob/vendor/qwen2-0.5b/",
+            model: "https://dmitrii-zavalin-deployments.github.io/eTutor/vendor/qwen2-0.5b/",
             model_id: selectedModel,
-            model_lib: "https://dmitrii-zavalin-deployments.github.io/rob/vendor/webllm/Qwen2-0.5B-Instruct-q4f16_1_cs1k-webgpu.wasm"
+            model_lib: "https://dmitrii-zavalin-deployments.github.io/eTutor/vendor/webllm/Qwen2-0.5B-Instruct-q4f16_1_cs1k-webgpu.wasm"
         }
     ]
 };
@@ -44,7 +44,7 @@ export async function bootRobEngine() {
 
     logTerm(`⚡ Initializing local WebGPU engine for model: ${selectedModel}`);
     if (history) {
-        history.innerHTML = `<div class="chat-msg chat-rob"><b>Rob:</b> Initializing local WebGPU engine... Please wait.</div>`;
+        history.innerHTML = `<div class="chat-msg chat-rob"><b>eTutor:</b> Initializing local WebGPU engine... Please wait.</div>`;
         history.scrollTop = history.scrollHeight;
     }
 
@@ -85,13 +85,13 @@ export async function bootRobEngine() {
         await warmupEngineContext(engine);
 
         if (history) {
-            history.innerHTML = `<div class="chat-msg chat-rob"><b>Rob:</b> Hello! Autonomous local intelligence & client-side knowledge base are ready. How can I assist you today?</div>`;
+            history.innerHTML = `<div class="chat-msg chat-rob"><b>eTutor:</b> Hello! Autonomous local intelligence & client-side knowledge base are ready. How can I assist you today?</div>`;
             history.scrollTop = history.scrollHeight;
         }
 
         if (inputField) {
             inputField.disabled = false;
-            inputField.placeholder = "Type a message to Rob...";
+            inputField.placeholder = "Type a message to eTutor...";
         }
         if (sendBtn) sendBtn.disabled = false;
 
@@ -99,13 +99,13 @@ export async function bootRobEngine() {
             statusBadge.className = "status-badge running";
             statusBadge.innerText = "🟢 Engine Running";
         }
-        logTerm("🟢 Rob is fully online with active client-side RAG!");
+        logTerm("🟢 eTutor is fully online with active client-side RAG!");
         isBooting = false;
 
     } catch (err) {
         logTerm(`🔴 CRITICAL WebGPU Error: ${err.message}`);
         if (history) {
-            history.innerHTML += `<div class="chat-msg chat-rob" style="color: #a61c1c;"><b>Rob:</b> WebGPU Error: ${err.message}.</div>`;
+            history.innerHTML += `<div class="chat-msg chat-rob" style="color: #a61c1c;"><b>eTutor:</b> WebGPU Error: ${err.message}.</div>`;
             history.scrollTop = history.scrollHeight;
         }
         if (statusBadge) {
