@@ -10,8 +10,8 @@ let isGenerating = false;
 let activeActionCard = null; // Tracks current mode action card in UI
 
 /**
- * Initializes UI Slider Controls and Reset button listeners.
- * Ensures the value labels update live and reset behavior functions properly.
+- Initializes UI Slider Controls and Reset button listeners.
+- Ensures the value labels update live and reset behavior functions properly.
  */
 function initEngineTuners() {
     const sliderTemp = document.getElementById("slider-temp");
@@ -76,7 +76,7 @@ function initEngineTuners() {
                 setMatchThreshold(1.00);
             }
 
-            logTerm("🎛️ [Control Panel] Engine tuners reset to default values (Temp: 0.50, Tokens: 320, Match: 100%, Extreme/Bypass Modes: OFF).");
+            logTerm("🎛 [Control Panel] Engine tuners reset to default values (Temp: 0.50, Tokens: 320, Match: 100%, Extreme/Bypass Modes: OFF).");
         };
     }
 }
@@ -106,8 +106,8 @@ if (document.readyState === 'loading') {
 }
 
 /**
- * Calculates query containment ratio: what fraction of words in str1 (query) exist inside str2 (target).
- * Returns a normalized value between 0.0 and 1.0.
+- Calculates query containment ratio: what fraction of words in str1 (query) exist inside str2 (target).
+- Returns a normalized value between 0.0 and 1.0.
  */
 function getSimilarityScore(str1, str2) {
     const s1 = str1.toLowerCase().trim();
@@ -128,8 +128,8 @@ function getSimilarityScore(str1, str2) {
 }
 
 /**
- * Scans chatHistoryMessages for previous user turns similar to incomingUserText.
- * If a match (>= similarityThreshold) is found, prunes that user turn and its assistant reply.
+- Scans chatHistoryMessages for previous user turns similar to incomingUserText.
+- If a match (>= similarityThreshold) is found, prunes that user turn and its assistant reply.
  */
 function deduplicateChatHistory(history, incomingUserText, similarityThreshold = 0.6) {
     if (history.length <= 1) return history; // System prompt only
@@ -161,12 +161,12 @@ function deduplicateChatHistory(history, incomingUserText, similarityThreshold =
 }
 
 /**
- * Silent Warm-up Function
- * Accepts the engine instance directly to pre-compile WebGPU execution pipelines.
+- Silent Warm-up Function
+- Accepts the engine instance directly to pre-compile WebGPU execution pipelines.
  */
 export async function warmupEngineContext(engineInstance) {
     if (!engineInstance) {
-        logTerm("⚠️ Engine unavailable for warm-up sequence.");
+        logTerm("⚠ Engine unavailable for warm-up sequence.");
         return;
     }
 
@@ -206,7 +206,7 @@ export async function warmupEngineContext(engineInstance) {
 
         logTerm("🔥 WebGPU shader compilation & warm-up sequence completed successfully.");
     } catch (err) {
-        logTerm(`⚠️ Warm-up minor note: ${err.message}`);
+        logTerm(`⚠ Warm-up minor note: ${err.message}`);
     }
 }
 
@@ -218,14 +218,14 @@ export function handleChatKeydown(event) {
 }
 
 /**
- * Formats System Instructions for Creative Mode.
+- Formats System Instructions for Creative Mode.
  */
 function buildSystemInstruction() {
     return "";
 }
 
 /**
- * Clears active Action Controls card when continuing discussion.
+- Clears active Action Controls card when continuing discussion.
  */
 function finalizePreviousActionCard() {
     if (activeActionCard && activeActionCard.parentNode) {
@@ -235,7 +235,7 @@ function finalizePreviousActionCard() {
 }
 
 /**
- * Helper to generate a deterministic text summary from chatHistoryMessages without LLM inference.
+- Helper to generate a deterministic text summary from chatHistoryMessages without LLM inference.
  */
 function renderChatSummaryView(targetContainer) {
     const assistantTurns = chatHistoryMessages.filter(m => m.role === 'assistant');
@@ -283,11 +283,11 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
     const isVerbatimBypassActive = verbatimBypassCheckbox && verbatimBypassCheckbox.checked;
 
     if (!isVerbatimBypassActive && !engine) {
-        logTerm("⚠️ Engine instance not ready. Attempting auto-boot...");
+        logTerm("⚠ Engine instance not ready. Attempting auto-boot...");
         await bootRobEngine();
         engine = getEngine();
         if (!engine) {
-            history.innerHTML += `<div class="chat-msg chat-rob" style="color: #a61c1c;"><b>Rob:</b> WebGPU engine is unavailable.</div>`;
+            history.innerHTML += `<div class="chat-msg chat-rob" style="color: #a61c1c;"><b>eTutor:</b> WebGPU engine is unavailable.</div>`;
             return;
         }
     }
@@ -323,7 +323,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
 
         if (totalSentences > 0) {
             logTerm(`📦 [Verbatim Bypass] Streaming ${totalSentences} matched sentence chunks directly from buffer.`);
-            replyDiv.innerHTML = `<b>Rob [Verbatim RAG Bypass]:</b> Found <b>${totalSentences}</b> matching sentences in corpus:<br><br>`;
+            replyDiv.innerHTML = `<b>eTutor [Verbatim RAG Bypass]:</b> Found <b>${totalSentences}</b> matching sentences in corpus:<br><br>`;
 
             let bufferHtml = "";
             for (let i = 0; i < totalSentences; i++) {
@@ -332,8 +332,8 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
             }
             replyDiv.innerHTML += bufferHtml;
         } else {
-            logTerm(`⚠️ [Verbatim Bypass] Combinatorics scan complete: 0 relevant sentences matched.`);
-            replyDiv.innerHTML = `<b>Rob [Verbatim RAG Bypass]:</b> 0 relevant sentences matched in corpus for query: "<code>${escapeHtml(userText)}</code>".`;
+            logTerm(`⚠ [Verbatim Bypass] Combinatorics scan complete: 0 relevant sentences matched.`);
+            replyDiv.innerHTML = `<b>eTutor [Verbatim RAG Bypass]:</b> 0 relevant sentences matched in corpus for query: "<code>${escapeHtml(userText)}</code>".`;
         }
 
         history.scrollTop = history.scrollHeight;
@@ -389,7 +389,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
         const matchedSentences = Array.isArray(matchedContext) ? matchedContext : [];
         const totalSentences = matchedSentences.length;
 
-        let bufferHtml = `<b>Rob [Strict Knowledge Mode]:</b> Found <b>${totalSentences}</b> grounded sentences in <code>general_training/</code> corpus:<br><br>`;
+        let bufferHtml = `<b>eTutor [Strict Knowledge Mode]:</b> Found <b>${totalSentences}</b> grounded sentences in <code>general_training/</code> corpus:<br><br>`;
         for (let i = 0; i < totalSentences; i++) {
             const sentence = matchedSentences[i];
             bufferHtml += `<div style="margin-bottom: 8px; padding: 6px 10px; background: rgba(255, 69, 58, 0.04); border-left: 3px solid #ff453a; font-family: monospace; font-size: 13px;"><b>[Match ${i + 1}/${totalSentences}]:</b> ${escapeHtml(sentence)}</div>`;
@@ -434,7 +434,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
         replyDiv.className = "chat-msg chat-rob";
         history.appendChild(replyDiv);
     }
-    replyDiv.innerHTML = "<b>Rob:</b> ";
+    replyDiv.innerHTML = "<b>eTutor:</b> ";
     history.scrollTop = history.scrollHeight;
 
     try {
@@ -451,9 +451,9 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
             fullText += content;
 
             if (typeof window.marked !== 'undefined' && window.marked.parse) {
-                replyDiv.innerHTML = "<b>Rob:</b> " + window.marked.parse(fullText);
+                replyDiv.innerHTML = "<b>eTutor:</b> " + window.marked.parse(fullText);
             } else {
-                replyDiv.innerHTML = "<b>Rob:</b> " + fullText;
+                replyDiv.innerHTML = "<b>eTutor:</b> " + fullText;
             }
             history.scrollTop = history.scrollHeight;
         }
@@ -476,10 +476,10 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
         );
 
         if (isTokenOverflow) {
-            logTerm("⚠️ Prompt tokens exceed context window size limit.");
-            replyDiv.innerText = "Rob Error: Prompt tokens exceed context window size limit. Please try a narrower, more specific question!";
+            logTerm("⚠ Prompt tokens exceed context window size limit.");
+            replyDiv.innerText = "eTutor Error: Prompt tokens exceed context window size limit. Please try a narrower, more specific question!";
         } else if (isGpuCrash) {
-            logTerm("⚠️ GPU context reset encountered. Displaying compact browser restart and export window.");
+            logTerm("⚠ GPU context reset encountered. Displaying compact browser restart and export window.");
             
             replyDiv.style.background = "transparent";
             replyDiv.style.border = "none";
@@ -489,10 +489,10 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
             replyDiv.innerHTML = `
                 <div style="background: rgba(255, 69, 58, 0.12); border: 1px solid #ff453a; padding: 10px 14px; border-radius: 6px; font-size: 0.85em; text-align: center; max-width: 100%; box-sizing: border-box;">
                     <div style="font-weight: bold; color: #ff6b6b; margin-bottom: 4px;">
-                        ⚠️ WebGPU Hardware Limit Reached (Windows GPU Reset)
+                        ⚠ WebGPU Hardware Limit Reached (Windows GPU Reset)
                     </div>
                     <div style="color: #ddd; margin-bottom: 8px; line-height: 1.4;">
-                        Your GPU driver dropped the WebGPU context due to memory constraints. Please <b>download your transcript</b> below, then <b>completely close and restart your browser</b> to clear the hardware queue before launching your next session with Rob.
+                        Your GPU driver dropped the WebGPU context due to memory constraints. Please <b>download your transcript</b> below, then <b>completely close and restart your browser</b> to clear the hardware queue before launching your next session with eTutor.
                     </div>
                     <div style="display: flex; justify-content: center; align-items: center;">
                         <button id="recovery-download-btn" style="background: #2c2c2e; color: #fff; border: 1px solid #ff453a; padding: 5px 14px; border-radius: 4px; cursor: pointer; font-size: 0.85em; display: inline-flex; align-items: center; gap: 6px;">
@@ -508,7 +508,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
             }, 100);
 
         } else {
-            replyDiv.innerText = "Rob Error: " + err.message;
+            replyDiv.innerText = "eTutor Error: " + err.message;
         }
     } finally {
         isGenerating = false;
@@ -519,7 +519,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
 }
 
 /**
- * Renders Action Card for Strict Knowledge Mode with manual memory curation button & verification disclaimer
+- Renders Action Card for Strict Knowledge Mode with manual memory curation button & verification disclaimer
  */
 function renderStrictMemoryActionCard(targetReplyDiv, userQuery, groundedText) {
     const actionCard = document.createElement("div");
@@ -578,7 +578,7 @@ function renderStrictMemoryActionCard(targetReplyDiv, userQuery, groundedText) {
 }
 
 /**
- * Renders Action Card for Creative Mode with manual memory button, brainstorming disclaimer & redo button
+- Renders Action Card for Creative Mode with manual memory button, brainstorming disclaimer & redo button
  */
 function renderCreativeActionCard(targetReplyDiv, userQuery, assistantReplyText) {
     const actionCard = document.createElement("div");
@@ -599,7 +599,7 @@ function renderCreativeActionCard(targetReplyDiv, userQuery, assistantReplyText)
             🟢 Generated in Creative / General Conversation Mode (Stateless)
         </div>
         <div style="color: #2e7d32; font-size: 0.9em; margin-bottom: 8px; line-height: 1.4;">
-            ⚠️ This information may be incorrect as it's generated under creativity temperature and should be used for brainstorming only, not as a fact (until correctness is checked).
+            ⚠ This information may be incorrect as it's generated under creativity temperature and should be used for brainstorming only, not as a fact (until correctness is checked).
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="remember-info-btn" style="background: #0a84ff; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.9em;">
@@ -653,7 +653,7 @@ export function downloadChatAsTxt() {
         return;
     }
 
-    let chatText = "--- Rob AI Engine Chat Export ---\nGenerated: " + new Date().toISOString() + "\n\n";
+    let chatText = "--- eTutor AI Engine Chat Export ---\nGenerated: " + new Date().toISOString() + "\n\n";
     for (let msg of msgs) {
         chatText += msg.innerText + "\n\n";
     }
@@ -662,7 +662,7 @@ export function downloadChatAsTxt() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `rob_chat_export_${Date.now()}.txt`;
+    a.download = `etutor_chat_export_${Date.now()}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

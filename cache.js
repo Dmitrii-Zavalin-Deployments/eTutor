@@ -9,9 +9,9 @@ export async function purgeStorageOnly() {
     try {
         localStorage.clear();
         sessionStorage.clear();
-        logTerm("🗑️ Cleared LocalStorage & SessionStorage.");
+        logTerm("🗑 Cleared LocalStorage & SessionStorage.");
     } catch (e) {
-        logTerm(`⚠️ Error clearing Web Storage: ${e.message}`);
+        logTerm(`⚠ Error clearing Web Storage: ${e.message}`);
     }
 
     // 2. Clear Cache Storage
@@ -20,11 +20,11 @@ export async function purgeStorageOnly() {
             const cacheKeys = await caches.keys();
             for (let key of cacheKeys) {
                 await caches.delete(key);
-                logTerm(`🗑️ Deleted CacheStorage entry: ${key}`);
+                logTerm(`🗑 Deleted CacheStorage entry: ${key}`);
             }
         }
     } catch (e) {
-        logTerm(`⚠️ Error clearing CacheStorage: ${e.message}`);
+        logTerm(`⚠ Error clearing CacheStorage: ${e.message}`);
     }
 
     // 3. Purge all IndexedDB Databases
@@ -34,7 +34,7 @@ export async function purgeStorageOnly() {
             for (let db of dbs) {
                 if (db.name) {
                     indexedDB.deleteDatabase(db.name);
-                    logTerm(`🗑️ Deleted IndexedDB database: ${db.name}`);
+                    logTerm(`🗑 Deleted IndexedDB database: ${db.name}`);
                 }
             }
         } else {
@@ -44,7 +44,7 @@ export async function purgeStorageOnly() {
             indexedDB.deleteDatabase("webllm/wasm");
         }
     } catch (e) {
-        logTerm(`⚠️ Error wiping IndexedDB: ${e.message}`);
+        logTerm(`⚠ Error wiping IndexedDB: ${e.message}`);
     }
 
     logTerm("✅ Storage cleanup complete.");
@@ -59,7 +59,7 @@ export async function wipeWebGPUCache() {
 
     if (inputField) {
         inputField.disabled = true;
-        inputField.placeholder = "Clearing application cache & restarting Rob AI...";
+        inputField.placeholder = "Clearing application cache & restarting eTutor AI...";
     }
     if (sendBtn) {
         sendBtn.disabled = true;

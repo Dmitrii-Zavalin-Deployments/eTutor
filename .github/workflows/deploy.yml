@@ -1,4 +1,4 @@
-name: Deploy Rob Engine to GitHub Pages
+name: Deploy eTutor Engine to GitHub Pages
 
 on:
   # Automatically run on every push to the main branch
@@ -31,7 +31,7 @@ jobs:
       # Checks out repository files (including binary model shards in vendor/
       # stored directly in standard Git) into the build workspace.
       # =========================================================================
-      - name: 🗂️ Checkout Repository
+      - name: 🗂 Checkout Repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
