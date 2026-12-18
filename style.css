@@ -332,7 +332,7 @@ textarea#chat-input:disabled {
     border-bottom-right-radius: 2px;
 }
 
-.chat-rob { 
+.chat-etutor { 
     background: #ffffff; 
     border: 1px solid var(--border-color); 
     align-self: flex-start; 

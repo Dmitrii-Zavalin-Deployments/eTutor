@@ -287,7 +287,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
         await bootRobEngine();
         engine = getEngine();
         if (!engine) {
-            history.innerHTML += `<div class="chat-msg chat-rob" style="color: #a61c1c;"><b>eTutor:</b> WebGPU engine is unavailable.</div>`;
+            history.innerHTML += `<div class="chat-msg chat-etutor" style="color: #a61c1c;"><b>eTutor:</b> WebGPU engine is unavailable.</div>`;
             return;
         }
     }
@@ -314,7 +314,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
         const matchedContext = await rankAndExtractRelevantSentences(userText, () => {});
         const replyDiv = isRedo ? targetReplyDiv : document.createElement("div");
         if (!isRedo) {
-            replyDiv.className = "chat-msg chat-rob";
+            replyDiv.className = "chat-msg chat-etutor";
             history.appendChild(replyDiv);
         }
 
@@ -382,7 +382,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
 
         const replyDiv = isRedo ? targetReplyDiv : document.createElement("div");
         if (!isRedo) {
-            replyDiv.className = "chat-msg chat-rob";
+            replyDiv.className = "chat-msg chat-etutor";
             history.appendChild(replyDiv);
         }
 
@@ -431,7 +431,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
 
     const replyDiv = isRedo ? targetReplyDiv : document.createElement("div");
     if (!isRedo) {
-        replyDiv.className = "chat-msg chat-rob";
+        replyDiv.className = "chat-msg chat-etutor";
         history.appendChild(replyDiv);
     }
     replyDiv.innerHTML = "<b>eTutor:</b> ";
