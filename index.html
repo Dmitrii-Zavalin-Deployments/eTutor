@@ -104,14 +104,14 @@
                 </div>
 
                 <!-- Engine Tuners Control Panel -->
-                <div class="card" id="tuners-card">
+                <div class="card bypass-mode-card" id="tuners-card">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
                         <h2 style="margin: 0;">🎛 Engine Tuners</h2>
                         <button id="reset-defaults-btn" class="btn btn-secondary" style="font-size: 0.75em; padding: 3px 8px;" onclick="resetEngineTuners()">Reset Defaults</button>
                     </div>
 
                     <!-- LLM Tuners Wrapper (Greyed out when Verbatim Bypass is active) -->
-                    <div id="llm-tuners-wrapper">
+                    <div id="llm-tuners-wrapper" class="tuner-disabled">
                         <!-- Tuner 1: Creativity Temperature -->
                         <div class="tuner-group">
                             <div class="tuner-label-row">
@@ -166,7 +166,7 @@
                     <div class="tuner-group" style="margin-bottom: 0; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);">
                         <div style="font-size: 0.9em;">
                             <label style="cursor: pointer; display: flex; align-items: flex-start; gap: 8px;">
-                                <input type="checkbox" id="toggle-verbatim-bypass" onchange="toggleVerbatimBypass(this)" style="margin-top: 3px;">
+                                <input type="checkbox" id="toggle-verbatim-bypass" checked onchange="toggleVerbatimBypass(this)" style="margin-top: 3px;">
                                 <span style="color: #a61c1c; font-weight: bold;">🔒 Strict Verbatim RAG Bypass: Return from general_training/ corpus all the sentences where the texts match the query sent to eTutor with RAG Match Threshold.</span>
                             </label>
                         </div>
@@ -248,9 +248,9 @@
         document.getElementById('toggle-extreme-tokens').checked = false;
         toggleTokenLimit(document.getElementById('toggle-extreme-tokens'));
         
-        // Reset Verbatim Bypass Toggle
+        // Default Verbatim Bypass Toggle to ON (no Qwen download)
         const bypassCheckbox = document.getElementById('toggle-verbatim-bypass');
-        bypassCheckbox.checked = false;
+        bypassCheckbox.checked = true;
         toggleVerbatimBypass(bypassCheckbox);
 
         // Reset Slider Values to Defaults
