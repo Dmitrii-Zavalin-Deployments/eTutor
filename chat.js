@@ -1,5 +1,5 @@
 import { logTerm } from './logger.js';
-import { getEngine, bootRobEngine } from './engine.js';
+import { getEngine, bootRobEngine, bootRagOnly, isEngineBooting } from './engine.js';
 import { rankAndExtractRelevantSentences, setMatchThreshold } from './rag.js';
 
 console.log("[Module Loaded] chat.js | Functions: sendChatMessage, handleChatKeydown, downloadChatAsTxt, warmupEngineContext");
@@ -9,9 +9,21 @@ let chatHistoryMessages = [];
 let isGenerating = false;
 let activeActionCard = null; // Tracks current mode action card in UI
 
+function syncBypassVisualState(isChecked) {
+    const wrapper = document.getElementById('llm-tuners-wrapper');
+    const tunersCard = document.getElementById('tuners-card');
+
+    if (wrapper) {
+        wrapper.classList.toggle('tuner-disabled', isChecked);
+    }
+    if (tunersCard) {
+        tunersCard.classList.toggle('bypass-mode-card', isChecked);
+    }
+}
+
 /**
-- Initializes UI Slider Controls and Reset button listeners.
-- Ensures the value labels update live and reset behavior functions properly.
+ * Initializes UI Slider Controls, Bypass toggle listener, and Reset button listeners.
+ * Ensures the value labels update live and reset behavior functions properly.
  */
 function initEngineTuners() {
     const sliderTemp = document.getElementById("slider-temp");
@@ -21,62 +33,87 @@ function initEngineTuners() {
     const sliderMatch = document.getElementById("slider-match");
     const valMatch = document.getElementById("val-match");
     const resetBtn = document.getElementById("reset-defaults-btn");
+    const toggleVerbatimBypass = document.getElementById("toggle-verbatim-bypass");
 
     if (sliderTemp && valTemp) {
-        sliderTemp.oninput = (e) => { valTemp.innerText = e.target.value; };
+        sliderTemp.oninput = (e) => { valTemp.innerText = parseFloat(e.target.value).toFixed(2); };
     }
     if (sliderTokens && valTokens) {
         sliderTokens.oninput = (e) => { valTokens.innerText = e.target.value; };
     }
     if (sliderMatch && valMatch) {
-        sliderMatch.oninput = (e) => { 
-            valMatch.innerText = e.target.value; 
+        sliderMatch.oninput = (e) => {
+            valMatch.innerText = e.target.value;
             setMatchThreshold(parseFloat(e.target.value) / 100.0);
         };
     }
 
+    if (toggleVerbatimBypass) {
+        syncBypassVisualState(toggleVerbatimBypass.checked);
+
+        toggleVerbatimBypass.addEventListener("change", async (e) => {
+            const isChecked = e.target.checked;
+            syncBypassVisualState(isChecked);
+
+            if (isChecked) {
+                logTerm("🔒 [Control Panel] Strict Verbatim RAG Bypass ENABLED (no Qwen download).");
+                await bootRagOnly();
+            } else {
+                logTerm("⚡ [Control Panel] Strict Verbatim RAG Bypass DISABLED -> lazy-loading Qwen WebGPU engine...");
+                if (!getEngine() && !isEngineBooting()) {
+                    await bootRobEngine();
+                }
+            }
+        });
+    }
+
     if (resetBtn) {
-        resetBtn.onclick = () => {
+        resetBtn.onclick = async () => {
             // 1. Reset Extreme Mode Checkboxes & Restore Standard Ranges
             const toggleExtremeTemp = document.getElementById('toggle-extreme-temp');
             const toggleExtremeTokens = document.getElementById('toggle-extreme-tokens');
-            const toggleVerbatimBypass = document.getElementById('toggle-verbatim-bypass');
 
             if (toggleExtremeTemp && toggleExtremeTemp.checked) {
                 toggleExtremeTemp.checked = false;
-                toggleTempLimit(toggleExtremeTemp);
+                if (typeof window.toggleTempLimit === 'function') {
+                    window.toggleTempLimit(toggleExtremeTemp);
+                }
             }
 
             if (toggleExtremeTokens && toggleExtremeTokens.checked) {
                 toggleExtremeTokens.checked = false;
-                toggleTokenLimit(toggleExtremeTokens);
+                if (typeof window.toggleTokenLimit === 'function') {
+                    window.toggleTokenLimit(toggleExtremeTokens);
+                }
             }
 
-            if (toggleVerbatimBypass && toggleVerbatimBypass.checked) {
-                toggleVerbatimBypass.checked = false;
-                toggleVerbatimBypass(toggleVerbatimBypass);
+            // 2. Restore Strict Verbatim RAG Bypass to default ON (no Qwen download)
+            if (toggleVerbatimBypass) {
+                toggleVerbatimBypass.checked = true;
+                syncBypassVisualState(true);
             }
 
-            // 2. Reset Temperature Slider
+            // 3. Reset Temperature Slider
             if (sliderTemp && valTemp) {
                 sliderTemp.value = "0.5";
                 valTemp.innerText = "0.50";
             }
 
-            // 3. Reset Response Tokens Slider
+            // 4. Reset Response Tokens Slider
             if (sliderTokens && valTokens) {
                 sliderTokens.value = "320";
                 valTokens.innerText = "320";
             }
 
-            // 4. Reset Match Threshold Slider to 100%
+            // 5. Reset Match Threshold Slider to 100%
             if (sliderMatch && valMatch) {
                 sliderMatch.value = "100";
                 valMatch.innerText = "100";
                 setMatchThreshold(1.00);
             }
 
-            logTerm("🎛 [Control Panel] Engine tuners reset to default values (Temp: 0.50, Tokens: 320, Match: 100%, Extreme/Bypass Modes: OFF).");
+            logTerm("🎛 [Control Panel] Engine tuners reset to default values (Temp: 0.50, Tokens: 320, Match: 100%, Extreme: OFF, Bypass: ON).");
+            await bootRagOnly();
         };
     }
 }
@@ -85,7 +122,6 @@ function initEngineTuners() {
 if (document.readyState === 'loading') {
     document.addEventListener("DOMContentLoaded", () => {
         initEngineTuners();
-        // Initialize RAG match threshold to 100% on load if slider exists
         const sliderMatch = document.getElementById("slider-match");
         if (sliderMatch) {
             sliderMatch.value = "100";
@@ -106,30 +142,30 @@ if (document.readyState === 'loading') {
 }
 
 /**
-- Calculates query containment ratio: what fraction of words in str1 (query) exist inside str2 (target).
-- Returns a normalized value between 0.0 and 1.0.
+ * Calculates query containment ratio: what fraction of words in str1 (query) exist inside str2 (target).
+ * Returns a normalized value between 0.0 and 1.0.
  */
 function getSimilarityScore(str1, str2) {
     const s1 = str1.toLowerCase().trim();
     const s2 = str2.toLowerCase().trim();
     if (s1 === s2) return 1.0;
-    
+
     const words1 = new Set(s1.split(/\s+/));
     const words2 = new Set(s2.split(/\s+/));
-    
+
     if (words1.size === 0) return 0;
 
     let intersection = 0;
     for (let word of words1) {
         if (words2.has(word)) intersection++;
     }
-    
+
     return intersection / words1.size;
 }
 
 /**
-- Scans chatHistoryMessages for previous user turns similar to incomingUserText.
-- If a match (>= similarityThreshold) is found, prunes that user turn and its assistant reply.
+ * Scans chatHistoryMessages for previous user turns similar to incomingUserText.
+ * If a match (>= similarityThreshold) is found, prunes that user turn and its assistant reply.
  */
 function deduplicateChatHistory(history, incomingUserText, similarityThreshold = 0.6) {
     if (history.length <= 1) return history; // System prompt only
@@ -144,12 +180,12 @@ function deduplicateChatHistory(history, incomingUserText, similarityThreshold =
 
         if (msg.role === 'user') {
             const similarity = getSimilarityScore(msg.content, incomingUserText);
-            
+
             if (similarity >= similarityThreshold) {
                 logTerm(`🧹 [chat.js -> Deduplication] Found similar previous query (${Math.round(similarity * 100)}% match): "${msg.content}". Pruning old turn pair from memory.`);
-                
+
                 if (i + 1 < history.length && history[i + 1].role === 'assistant') {
-                    i++; 
+                    i++;
                 }
                 continue;
             }
@@ -161,8 +197,8 @@ function deduplicateChatHistory(history, incomingUserText, similarityThreshold =
 }
 
 /**
-- Silent Warm-up Function
-- Accepts the engine instance directly to pre-compile WebGPU execution pipelines.
+ * Silent Warm-up Function
+ * Accepts the engine instance directly to pre-compile WebGPU execution pipelines.
  */
 export async function warmupEngineContext(engineInstance) {
     if (!engineInstance) {
@@ -171,15 +207,15 @@ export async function warmupEngineContext(engineInstance) {
     }
 
     logTerm("🔥 [chat.js -> warmupEngineContext] Sending initialization warm-up payload...");
-    
+
     const warmupMessages = [
-        { 
-            role: "system", 
-            content: "" 
+        {
+            role: "system",
+            content: ""
         },
-        { 
-            role: "user", 
-            content: "OK" 
+        {
+            role: "user",
+            content: "OK"
         }
     ];
 
@@ -218,14 +254,14 @@ export function handleChatKeydown(event) {
 }
 
 /**
-- Formats System Instructions for Creative Mode.
+ * Formats System Instructions for Creative Mode.
  */
 function buildSystemInstruction() {
     return "";
 }
 
 /**
-- Clears active Action Controls card when continuing discussion.
+ * Clears active Action Controls card when continuing discussion.
  */
 function finalizePreviousActionCard() {
     if (activeActionCard && activeActionCard.parentNode) {
@@ -235,11 +271,11 @@ function finalizePreviousActionCard() {
 }
 
 /**
-- Helper to generate a deterministic text summary from chatHistoryMessages without LLM inference.
+ * Helper to generate a deterministic text summary from chatHistoryMessages without LLM inference.
  */
 function renderChatSummaryView(targetContainer) {
     const assistantTurns = chatHistoryMessages.filter(m => m.role === 'assistant');
-    
+
     if (assistantTurns.length === 0) {
         alert("No assistant history recorded in memory yet!");
         return;
@@ -247,7 +283,7 @@ function renderChatSummaryView(targetContainer) {
 
     let summaryHtml = `<div class="chat-summary-box" style="margin-top: 10px; padding: 10px; background: rgba(0, 0, 0, 0.2); border-radius: 4px; font-family: monospace; font-size: 12px; max-height: 200px; overflow-y: auto;">`;
     summaryHtml += `<b>📜 Cumulative Chat History Summary (${assistantTurns.length} recorded responses):</b><br><br>`;
-    
+
     assistantTurns.forEach((turn, idx) => {
         summaryHtml += `<div style="margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px;"><b>[Turn ${idx + 1}]:</b> ${escapeHtml(turn.content)}</div>`;
     });
@@ -263,18 +299,16 @@ function renderChatSummaryView(targetContainer) {
 }
 
 export async function sendChatMessage(forceMode = null, targetReplyDiv = null, lastUserQuery = null) {
-    if (isGenerating) return;
+    if (isGenerating || isEngineBooting()) return;
 
     finalizePreviousActionCard();
 
     const inputField = document.getElementById('chat-input');
     const sendBtn = document.getElementById('send-btn');
     const history = document.getElementById('chat-history');
-    
+
     const isRedo = forceMode !== null && targetReplyDiv !== null;
     const userText = isRedo ? lastUserQuery : inputField.value.trim();
-
-    let engine = getEngine();
 
     if (!userText) return;
 
@@ -282,12 +316,16 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
     const verbatimBypassCheckbox = document.getElementById('toggle-verbatim-bypass');
     const isVerbatimBypassActive = verbatimBypassCheckbox && verbatimBypassCheckbox.checked;
 
-    if (!isVerbatimBypassActive && !engine) {
-        logTerm("⚠ Engine instance not ready. Attempting auto-boot...");
-        await bootRobEngine();
-        engine = getEngine();
+    let engine = getEngine();
+
+    // Only download/boot Qwen if Bypass is OFF OR user explicitly clicked "Redo in Creative Mode"
+    const needsQwen = !isVerbatimBypassActive || forceMode === 'creative';
+
+    if (needsQwen && !engine) {
+        logTerm("⚠ Qwen WebGPU engine not loaded yet. Lazy-booting now...");
+        engine = await bootRobEngine();
         if (!engine) {
-            history.innerHTML += `<div class="chat-msg chat-etutor" style="color: #a61c1c;"><b>eTutor:</b> WebGPU engine is unavailable.</div>`;
+            history.innerHTML += `<div class="chat-msg chat-etutor" style="color: #a61c1c;"><b>eTutor:</b> WebGPU engine is unavailable on this device. Re-check Strict Verbatim RAG Bypass to use corpus lookup.</div>`;
             return;
         }
     }
@@ -308,9 +346,9 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
     // ==========================================
     // 1. STRICT VERBATIM RAG BYPASS MODE EXECUTION
     // ==========================================
-    if (isVerbatimBypassActive) {
+    if (isVerbatimBypassActive && forceMode !== 'creative') {
         logTerm(`🔒 [Verbatim Bypass Mode] Direct buffer stream active. Bypassing history injection.`);
-        
+
         const matchedContext = await rankAndExtractRelevantSentences(userText, () => {});
         const replyDiv = isRedo ? targetReplyDiv : document.createElement("div");
         if (!isRedo) {
@@ -348,7 +386,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
     // Display temporary system search status in chat window & log to terminal
     const searchStatusText = "Looking for the answer in the text files from general_training/ (see 📡 System Terminal for details)";
     logTerm(`📡 ${searchStatusText}`);
-    
+
     const statusDiv = document.createElement("div");
     statusDiv.className = "chat-msg chat-system";
     statusDiv.style.cssText = "color: #7f8c8d; font-style: italic; margin: 4px 0;";
@@ -360,9 +398,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
     const ragSearchQuery = userText;
 
     // Run Sentence-by-Sentence Combinatorics RAG Extraction
-    const matchedContext = await rankAndExtractRelevantSentences(ragSearchQuery, (filename, matchedSentencesChunk) => {
-        // Optional live streaming callback during corpus scan
-    });
+    const matchedContext = await rankAndExtractRelevantSentences(ragSearchQuery, () => {});
     let hasKnowledgeMatch = matchedContext && Array.isArray(matchedContext) && matchedContext.length > 0;
 
     if (statusDiv && statusDiv.parentNode) {
@@ -409,7 +445,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
     // ==========================================
 
     // ==========================================
-    // 3. CREATIVE / GENERAL CONVERSATION MODE EXECUTION (STATESLESS SINGLE-TURN)
+    // 3. CREATIVE / GENERAL CONVERSATION MODE EXECUTION (STATELESS SINGLE-TURN)
     // ==========================================
     logTerm(`🟢 [Creative Mode] 0 corpus matches or manual override. Executing stateless single-turn generation...`);
 
@@ -465,7 +501,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
 
     } catch (err) {
         logTerm(`🔴 WebGPU Execution Error: ${err.message}`);
-        
+
         const isTokenOverflow = err.message && err.message.includes('Prompt tokens exceed context window size');
         const isGpuCrash = err.message && (
             err.message.includes("DXGI_ERROR_DEVICE_REMOVED") ||
@@ -480,7 +516,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
             replyDiv.innerText = "eTutor Error: Prompt tokens exceed context window size limit. Please try a narrower, more specific question!";
         } else if (isGpuCrash) {
             logTerm("⚠ GPU context reset encountered. Displaying compact browser restart and export window.");
-            
+
             replyDiv.style.background = "transparent";
             replyDiv.style.border = "none";
             replyDiv.style.padding = "0";
@@ -506,7 +542,6 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
                 const dlBtn = document.getElementById("recovery-download-btn");
                 if (dlBtn) dlBtn.onclick = downloadChatAsTxt;
             }, 100);
-
         } else {
             replyDiv.innerText = "eTutor Error: " + err.message;
         }
@@ -519,7 +554,7 @@ export async function sendChatMessage(forceMode = null, targetReplyDiv = null, l
 }
 
 /**
-- Renders Action Card for Strict Knowledge Mode with manual memory curation button & verification disclaimer
+ * Renders Action Card for Strict Knowledge Mode with manual memory curation button & verification disclaimer
  */
 function renderStrictMemoryActionCard(targetReplyDiv, userQuery, groundedText) {
     const actionCard = document.createElement("div");
@@ -578,7 +613,7 @@ function renderStrictMemoryActionCard(targetReplyDiv, userQuery, groundedText) {
 }
 
 /**
-- Renders Action Card for Creative Mode with manual memory button, brainstorming disclaimer & redo button
+ * Renders Action Card for Creative Mode with manual memory button, brainstorming disclaimer & redo button
  */
 function renderCreativeActionCard(targetReplyDiv, userQuery, assistantReplyText) {
     const actionCard = document.createElement("div");

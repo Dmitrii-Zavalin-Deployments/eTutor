@@ -2,9 +2,20 @@ import { logTerm } from './logger.js';
 
 console.log("[Module Loaded] cache.js | Functions: purgeStorageOnly, wipeWebGPUCache");
 
-export async function purgeStorageOnly() {
-    logTerm("🧹 [cache.js -> purgeStorageOnly] Executing automatic pre-boot storage cleanup...");
-    
+function isModelCacheKey(name = "") {
+    const lower = String(name).toLowerCase();
+    return (
+        lower.includes("webllm") ||
+        lower.includes("mlc") ||
+        lower.includes("qwen") ||
+        lower.includes("wasm")
+    );
+}
+
+async function clearStorage({ includeModelCache = false } = {}) {
+    const modeLabel = includeModelCache ? "FULL (including WebLLM/MLC)" : "SELECTIVE (preserving WebLLM/MLC)";
+    logTerm(`🧹 [cache.js -> clearStorage] Storage cleanup mode: ${modeLabel}...`);
+
     // 1. Clear LocalStorage and SessionStorage
     try {
         localStorage.clear();
@@ -18,7 +29,11 @@ export async function purgeStorageOnly() {
     try {
         if ('caches' in window) {
             const cacheKeys = await caches.keys();
-            for (let key of cacheKeys) {
+            for (const key of cacheKeys) {
+                if (!includeModelCache && isModelCacheKey(key)) {
+                    logTerm(`💾 Preserved model CacheStorage entry: ${key}`);
+                    continue;
+                }
                 await caches.delete(key);
                 logTerm(`🗑 Deleted CacheStorage entry: ${key}`);
             }
@@ -27,17 +42,20 @@ export async function purgeStorageOnly() {
         logTerm(`⚠ Error clearing CacheStorage: ${e.message}`);
     }
 
-    // 3. Purge all IndexedDB Databases
+    // 3. Purge IndexedDB Databases
     try {
         if (window.indexedDB && indexedDB.databases) {
             const dbs = await indexedDB.databases();
-            for (let db of dbs) {
-                if (db.name) {
-                    indexedDB.deleteDatabase(db.name);
-                    logTerm(`🗑 Deleted IndexedDB database: ${db.name}`);
+            for (const db of dbs) {
+                if (!db.name) continue;
+                if (!includeModelCache && isModelCacheKey(db.name)) {
+                    logTerm(`💾 Preserved model IndexedDB database: ${db.name}`);
+                    continue;
                 }
+                indexedDB.deleteDatabase(db.name);
+                logTerm(`🗑 Deleted IndexedDB database: ${db.name}`);
             }
-        } else {
+        } else if (includeModelCache) {
             indexedDB.deleteDatabase("webllm/");
             indexedDB.deleteDatabase("mlc-chat");
             indexedDB.deleteDatabase("webllm/model");
@@ -48,6 +66,11 @@ export async function purgeStorageOnly() {
     }
 
     logTerm("✅ Storage cleanup complete.");
+}
+
+export async function purgeStorageOnly() {
+    logTerm("🧹 [cache.js -> purgeStorageOnly] Executing automatic pre-boot storage cleanup...");
+    await clearStorage({ includeModelCache: false });
 }
 
 export async function wipeWebGPUCache() {
@@ -73,9 +96,9 @@ export async function wipeWebGPUCache() {
         ragBadge.innerText = "🧹 Purging Storage...";
     }
 
-    logTerm("🧹 [cache.js -> wipeWebGPUCache] User initiated storage purge. Locking UI...");
+    logTerm("🧹 [cache.js -> wipeWebGPUCache] User initiated full storage purge. Locking UI...");
 
-    await purgeStorageOnly();
+    await clearStorage({ includeModelCache: true });
     logTerm("🔄 Storage purged. Reloading page...");
     setTimeout(() => window.location.reload(), 1000);
 }
